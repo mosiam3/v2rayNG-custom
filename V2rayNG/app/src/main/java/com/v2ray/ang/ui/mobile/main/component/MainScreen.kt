@@ -71,6 +71,7 @@ fun MainScreen(
     }
 
     var shareTarget by remember { mutableStateOf<Triple<String, ProfileItem, Boolean>?>(null) }
+    var showOperatorPicker by remember { mutableStateOf(false) }
     val removeServer: (String, String) -> Unit = { guid, profileName ->
         if (confirmRemove) {
             showRemoveConfirm = ServerDeleteTarget(guid, profileName)
@@ -269,6 +270,24 @@ fun MainScreen(
                         .align(Alignment.BottomCenter)
                         .onSizeChanged { bottomBarHeightPx = it.height }
                 )
+                if (uiState.sharePrompt) {
+                    SharePromptCard(
+                        onDismiss = { onAction(MainAction.DismissSharePrompt) },
+                        onShare = { showOperatorPicker = true },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = bottomBarHeight + 8.dp)
+                    )
+                }
+                if (showOperatorPicker) {
+                    OperatorPickerDialog(
+                        onDismiss = { showOperatorPicker = false },
+                        onPick = { operatorKey ->
+                            showOperatorPicker = false
+                            onAction(MainAction.ShareReport(operatorKey))
+                        }
+                    )
+                }
             }
         }
     }

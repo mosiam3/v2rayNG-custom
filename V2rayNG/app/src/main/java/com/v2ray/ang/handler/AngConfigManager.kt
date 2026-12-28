@@ -157,6 +157,8 @@ object AngConfigManager {
      * @param guid The GUID of the configuration.
      * @return The configuration string.
      */
+    fun shareUriOf(guid: String): String = shareConfig(guid)
+
     private fun shareConfig(guid: String): String {
         try {
             val config = MmkvManager.decodeServerConfig(guid) ?: return ""

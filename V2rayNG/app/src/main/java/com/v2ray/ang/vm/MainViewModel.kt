@@ -31,6 +31,7 @@ import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.PingReportManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
 import com.v2ray.ang.helper.MessageHelper
@@ -208,6 +209,7 @@ class MainViewModel(
     private var reloadJob: Job? = null
     private var testResultFlushJob: Job? = null
     private val pendingTestResults = linkedMapOf<String, Long>()
+    private var sawPositiveTestResult = false
 
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
@@ -253,6 +255,9 @@ class MainViewModel(
             is MainServiceEvent.MeasureDelayResult -> {
                 if (!uiState.value.isRunning) return
                 _uiState.update { it.copy(isTesting = false, status = MainStatus.ConnectionTest(event.result)) }
+                if (event.result.delayMillis > 0) {
+                    _uiState.update { it.copy(sharePrompt = true) }
+                }
             }
 
             is MainServiceEvent.MeasureConfigSuccess -> {
@@ -290,6 +295,7 @@ class MainViewModel(
     }
 
     private fun queueTestResult(result: RealPingResult, request: MainTestRequests.Bulk) {
+        if (result.delayMillis > 0) sawPositiveTestResult = true
         pendingTestResults[result.guid] = result.delayMillis
         if (testResultFlushJob?.isActive == true) return
 
@@ -400,6 +406,13 @@ class MainViewModel(
             }
 
             is MainAction.ShareFullContent -> shareFullContentAsync(action.guid)
+
+            MainAction.DismissSharePrompt -> _uiState.update { it.copy(sharePrompt = false) }
+
+            is MainAction.ShareReport -> {
+                _uiState.update { it.copy(sharePrompt = false) }
+                sharePingReport(action.operatorKey)
+            }
             is MainAction.LocateHandled -> consumeLocateTarget(action.target)
             is MainAction.MoveServer -> moveServer(action)
             is MainAction.ShareQRCode -> {
@@ -951,6 +964,7 @@ class MainViewModel(
 
     fun testAllRealPing(onlyTcp: Boolean = false) {
         cancelAllPing()
+        sawPositiveTestResult = false
         val groupId = uiState.value.selectedGroupId
         val servers = currentServers()
         if (servers.isEmpty()) {
@@ -1011,11 +1025,32 @@ class MainViewModel(
         testCurrentServerRealPingService("")
     }
 
+    /** Send the current group results to the hub without asking anything else. */
+    private fun sharePingReport(operatorKey: String) {
+        val groupId = uiState.value.selectedGroupId
+        val groupTitle = uiState.value.groups.firstOrNull { it.id == groupId }?.remarks ?: ""
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                val rows = PingReportManager.collectRows(currentServers())
+                if (rows.isEmpty()) {
+                    return@launch
+                }
+                PingReportManager.send(operatorKey, groupTitle, rows)
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to send the ping report", e)
+            }
+        }
+    }
+
     private fun onTestsFinished(requestId: String, cancelled: Boolean = false) {
         if (testRequests.completeBulk(requestId) == null) return
         // The service may have saved results that the UI hasn't flushed yet.
         if (cancelled) cancelPendingTestResults()
         resetTestStatus()
+        if (sawPositiveTestResult) {
+            sawPositiveTestResult = false
+            _uiState.update { it.copy(sharePrompt = true) }
+        }
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.clear() }
             reloadAllGroups(_uiState.value.groups.map { it.id })
