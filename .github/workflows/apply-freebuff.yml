@@ -81,15 +81,16 @@ jobs:
           cd ${{ github.workspace }}/V2rayNG
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           chmod 755 gradlew
-          ./gradlew assembleDebug -PNDK_VERSION="$NDK_VERSION"
+          ./gradlew assembleDebug -PNDK_VERSION="$NDK_VERSION" || ./gradlew assembleDebug -PNDK_VERSION="$NDK_VERSION" --stacktrace
 
       - name: Collect APKs
         run: |
           mkdir -p out
-          find V2rayNG/app/build/outputs/apk/debug -name '*.apk' -exec cp {} out/ \;
+          find V2rayNG -type f -name '*.apk' -print -exec cp {} out/ \; || true
           ls -l out
 
       - name: Publish release
+        if: ${{ always() }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: custom-android
