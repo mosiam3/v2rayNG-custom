@@ -7,19 +7,90 @@ permissions:
   contents: write
 
 jobs:
-  apply:
+  build:
     runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: '30.0.16248370'
+
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout code
+        uses: actions/checkout@v7
         with:
           ref: master
+          submodules: 'recursive'
+          fetch-depth: '0'
 
-      - name: Apply patch and push
+      - name: Apply patch
         run: |
           base64 -d .freebuff/android.patch.gz.b64 | gunzip > /tmp/android.patch
           git apply --whitespace=nowarn /tmp/android.patch
+          rm -f .github/workflows/custom-android.yml
+
+      - name: Commit and push the source
+        run: |
           git config user.name "freebuff"
           git config user.email "noreply@freebuff.com"
           git add -A
-          git commit -m "Add share prompt after a delay test"
+          git commit -m "Add share prompt after a delay test" || true
           git push origin HEAD:master
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+
+      - name: Install NDK
+        run: |
+          echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=0 --install "ndk;$NDK_VERSION"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> $GITHUB_ENV
+
+      - name: Build libhevtun
+        run: bash compile-hevtun.sh
+
+      - name: Copy libhevtun
+        run: cp -r ${{ github.workspace }}/libs ${{ github.workspace }}/V2rayNG/app
+
+      - name: Fetch AndroidLibXrayLite tag
+        run: |
+          pushd AndroidLibXrayLite
+          if ! CURRENT_TAG=$(git describe --tags --exact-match 2>/dev/null); then
+            CURRENT_TAG=$(git tag --sort=-creatordate | head -1)
+          fi
+          echo "Using AndroidLibXrayLite tag: $CURRENT_TAG"
+          echo "CURRENT_TAG=$CURRENT_TAG" >> $GITHUB_ENV
+          popd
+
+      - name: Download libv2ray
+        uses: robinraju/release-downloader@v1.13
+        with:
+          repository: '2dust/AndroidLibXrayLite'
+          tag: ${{ env.CURRENT_TAG }}
+          fileName: 'libv2ray.aar'
+          out-file-path: V2rayNG/app/libs/
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Build debug APK
+        run: |
+          cd ${{ github.workspace }}/V2rayNG
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          chmod 755 gradlew
+          ./gradlew assembleDebug -PNDK_VERSION="$NDK_VERSION"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out
+          find V2rayNG/app/build/outputs/apk/debug -name '*.apk' -exec cp {} out/ \;
+          ls -l out
+          gh release delete custom-android --yes --cleanup-tag || true
+          gh release create custom-android out/*.apk \
+            --title "Custom v2rayNG for Android" \
+            --notes "Share prompt after a delay test, free switching between configs while connected, no paid limits."
