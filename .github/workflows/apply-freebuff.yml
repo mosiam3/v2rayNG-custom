@@ -32,6 +32,11 @@ jobs:
           curl -sL "$BLOBS/android-inapp.patch.gz.b64" | base64 -d | gunzip > /tmp/inapp.patch
           git apply --whitespace=nowarn /tmp/inapp.patch || echo "The in-app update patch is already in the tree"
 
+      - name: Apply the Codeara branding patch
+        run: |
+          curl -sL "$BLOBS/android-branding.patch.gz.b64" | base64 -d | gunzip > /tmp/branding.patch
+          git apply --whitespace=nowarn /tmp/branding.patch || echo "The branding patch is already in the tree"
+
       - name: Commit and push the source
         run: |
           git config user.name "freebuff"
@@ -110,5 +115,5 @@ jobs:
           tag_name: v${{ env.VERSION_NAME }}
           name: Custom v2rayNG v${{ env.VERSION_NAME }}
           make_latest: true
-          body: Share prompt after a delay test. Free switching between configs while connected. No paid limits. Update inside the app from the Check update page.
+          body: Codeara VPN branded build. Free switching between configs while connected. No paid limits. Update inside the app from the Check update page.
           files: out/*.apk
