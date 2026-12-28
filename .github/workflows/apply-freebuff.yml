@@ -1,0 +1,25 @@
+name: apply-freebuff
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+
+      - name: Apply patch and push
+        run: |
+          base64 -d .freebuff/android.patch.gz.b64 | gunzip > /tmp/android.patch
+          git apply --whitespace=nowarn /tmp/android.patch
+          git config user.name "freebuff"
+          git config user.email "noreply@freebuff.com"
+          git add -A
+          git commit -m "Add share prompt after a delay test"
+          git push origin HEAD:master
