@@ -19,12 +19,16 @@ android {
     // Keep the override for builds that intentionally select a different NDK.
     ndkVersion = providers.gradleProperty("NDK_VERSION").getOrElse("30.0.16248370")
 
+    // The CI passes a higher version for each build so the app can update itself.
+    val customVersionCode = providers.gradleProperty("CUSTOM_VERSION_CODE").orNull?.toIntOrNull()
+    val customVersionName = providers.gradleProperty("CUSTOM_VERSION_NAME").orNull
+
     defaultConfig {
         applicationId = "com.v2ray.ang"
         minSdk = 24
         targetSdk = 37
-        versionCode = 769
-        versionName = "2.4.9"
+        versionCode = customVersionCode ?: 769
+        versionName = customVersionName ?: "2.4.9"
 
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {
@@ -48,13 +52,33 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // A fixed key keeps the signature stable, so a new APK can replace the old one.
+    signingConfigs {
+        create("custom") {
+            val keyStoreFile = project.file("custom-signing/release.p12")
+            if (keyStoreFile.exists()) {
+                storeFile = keyStoreFile
+                storeType = "PKCS12"
+                storePassword = "customv2rayng"
+                keyAlias = "customv2rayng"
+                keyPassword = "customv2rayng"
+            }
+        }
+    }
+
     buildTypes {
+        val customSigning = signingConfigs.getByName("custom").takeIf { it.storeFile?.exists() == true }
+
+        debug {
+            if (customSigning != null) signingConfig = customSigning
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (customSigning != null) signingConfig = customSigning
         }
     }
 
