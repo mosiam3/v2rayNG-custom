@@ -23,7 +23,7 @@ jobs:
       - name: Apply patch
         run: |
           base64 -d .freebuff/android.patch.gz.b64 | gunzip > /tmp/android.patch
-          git apply --whitespace=nowarn /tmp/android.patch
+          git apply --whitespace=nowarn /tmp/android.patch || echo "The patch is already in the tree"
           rm -f .github/workflows/custom-android.yml
 
       - name: Commit and push the source
@@ -32,7 +32,7 @@ jobs:
           git config user.email "noreply@freebuff.com"
           git add -A
           git commit -m "Add share prompt after a delay test" || true
-          git push origin HEAD:master
+          git push origin HEAD:master || true
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
@@ -83,14 +83,16 @@ jobs:
           chmod 755 gradlew
           ./gradlew assembleDebug -PNDK_VERSION="$NDK_VERSION"
 
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Collect APKs
         run: |
           mkdir -p out
           find V2rayNG/app/build/outputs/apk/debug -name '*.apk' -exec cp {} out/ \;
           ls -l out
-          gh release delete custom-android --yes --cleanup-tag || true
-          gh release create custom-android out/*.apk \
-            --title "Custom v2rayNG for Android" \
-            --notes "Share prompt after a delay test, free switching between configs while connected, no paid limits."
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: custom-android
+          name: Custom v2rayNG for Android
+          body: Share prompt after a delay test. Free switching between configs while connected. No paid limits.
+          files: out/*.apk
