@@ -31,7 +31,7 @@ class RealPingScheduleTest {
         assertEquals("2026-01-02", window.dateKey)
         assertEquals(6, deadline.get(Calendar.HOUR_OF_DAY))
         assertEquals(59, deadline.get(Calendar.MINUTE))
-        assertEquals(0, deadline.get(Calendar.MINUTE))
+        assertEquals(0, deadline.get(Calendar.SECOND))
         assertEquals(0, deadline.get(Calendar.SECOND))
     }
 
