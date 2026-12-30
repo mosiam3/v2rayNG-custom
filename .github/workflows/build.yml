@@ -92,6 +92,18 @@ jobs:
         distribution: 'temurin'
         java-version: '21'
 
+    - name: Validate Play Store debug build
+      run: |
+        cd ${{ github.workspace }}/V2rayNG
+        chmod 755 gradlew
+        ./gradlew :app:testPlaystoreDebugUnitTest \
+          --tests com.v2ray.ang.handler.RealPingScheduleTest \
+          --tests com.v2ray.ang.handler.PingReportManagerTest \
+          --tests com.v2ray.ang.service.RealPingBatchPlanTest \
+          --tests com.v2ray.ang.ui.main.MainTestRequestsTest \
+          -PNDK_VERSION="$NDK_VERSION"
+        ./gradlew :app:testPlaystoreDebugUnitTest :app:compilePlaystoreDebugKotlin :app:assemblePlaystoreDebug -PNDK_VERSION="$NDK_VERSION"
+
     - name: Decode Keystore
       uses: timheuer/base64-to-file@v2.0.0
       id: android_keystore
@@ -100,12 +112,25 @@ jobs:
         encodedString: ${{ secrets.APP_KEYSTORE_BASE64 }}
 
     - name: Build APK
+      env:
+        RELEASE_TAG: ${{ inputs.release_tag }}
       run: |
         cd ${{ github.workspace }}/V2rayNG
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
         chmod 755 gradlew
         ./gradlew licenseFdroidReleaseReport -PNDK_VERSION="$NDK_VERSION"
-        ./gradlew assembleRelease -PNDK_VERSION="$NDK_VERSION" -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
+        VERSION_ARGS=()
+        if [[ -n "$RELEASE_TAG" ]]; then
+          VERSION_NAME="${RELEASE_TAG#v}"
+          if [[ "$VERSION_NAME" =~ ^2\.4\.9\.([0-9]+)$ ]]; then
+            VERSION_CODE=$((769 + BASH_REMATCH[1]))
+            VERSION_ARGS+=("-PCUSTOM_VERSION_CODE=$VERSION_CODE" "-PCUSTOM_VERSION_NAME=$VERSION_NAME")
+          else
+            echo "::error::Release tags must use the v2.4.9.N format."
+            exit 1
+          fi
+        fi
+        ./gradlew assembleRelease -PNDK_VERSION="$NDK_VERSION" "${VERSION_ARGS[@]}" -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
     
     - name: Upload arm64-v8a APK
       uses: actions/upload-artifact@v7
@@ -167,4 +192,4 @@ jobs:
           file: release-files/*
           tag: ${{ inputs.release_tag }}
           file_glob: true
-          prerelease: true
+          prerelease: false

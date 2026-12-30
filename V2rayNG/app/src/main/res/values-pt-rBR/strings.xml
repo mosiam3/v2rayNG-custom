@@ -210,6 +210,14 @@
     <string name="summary_pref_auto_remove_invalid_after_test">Configurações excluídas não podem ser recuperadas.</string>
     <string name="title_pref_auto_sort_after_test">Ordenar automaticamente após o teste</string>
     <string name="summary_pref_auto_sort_after_test">Os resultados do teste podem não ser precisos;</string>
+    <string name="title_pref_auto_best_server_scan">Encontrar e conectar ao melhor servidor automaticamente</string>
+    <string name="summary_pref_auto_best_server_scan">Ao abrir o app entre 2h e 7h de Teerã com dados móveis, testa as configurações uma por vez, envia os resultados como Irancell, ordena pela latência e conecta ao servidor mais rápido. A operadora não é verificada.</string>
+    <string name="title_run_best_server_scan">Testar todas as configurações e conectar agora</string>
+    <string name="summary_run_best_server_scan">Disponível somente com dados móveis entre 2h e 7h de Teerã. Use um chip Irancell ativo.</string>
+    <string name="toast_best_server_scan_outside_window">O teste do melhor servidor só fica disponível entre 2h e 7h de Teerã.</string>
+    <string name="toast_best_server_scan_cellular_required">Conecte-se diretamente pelos dados móveis. Wi-Fi e VPN não são usados neste teste.</string>
+    <string name="toast_best_server_scan_no_configs">Não há configurações no grupo selecionado.</string>
+    <string name="toast_best_server_scan_no_working_configs">Nenhuma configuração respondeu; nenhum servidor foi conectado.</string>
 
     <string name="title_mux_settings">Configurações de Mux</string>
     <string name="server_lab_mux_enabled">Ativar Mux</string>

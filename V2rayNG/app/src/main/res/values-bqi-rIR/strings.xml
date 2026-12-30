@@ -210,6 +210,14 @@
     <string name="summary_pref_auto_remove_invalid_after_test">کانفیگا پاک وابیڌه ن نتری وورگنی.</string>
     <string name="title_pref_auto_sort_after_test">ترتیب خوتکار بئڌ پینگ گرؽڌن</string>
     <string name="summary_pref_auto_sort_after_test">نتیجه یل پینگ گاشڌ دییق نبۊن.</string>
+    <string name="title_pref_auto_best_server_scan">پیدا کردن و وندنگ خوتکار بئ بهترین سرور</string>
+    <string name="summary_pref_auto_best_server_scan">وقتی برنامه بین ساعت ۲ تا ۷ تهرون و با اینترنت سیم‌کارت واز ابه، کانفیگا یکی‌یکی تست، نتیجه با برچسب ایرانسل گزارش و بئ کمترین تأخیر وند ابه. اپراتور خوتکار تأیید نوا بی.</string>
+    <string name="title_run_best_server_scan">تست همه کانفیگا و وندنگ بئ بهترین</string>
+    <string name="summary_run_best_server_scan">فقط بین ساعت ۲ تا ۷ تهرون و با اینترنت سیم‌کارت اجرا ابه؛ سیم‌کارت ایرانسل فعال بی.</string>
+    <string name="toast_best_server_scan_outside_window">تست بهترین سرور فقط از ساعت ۲ تا ۷ تهرون در دسترسه.</string>
+    <string name="toast_best_server_scan_cellular_required">مستقیم بئ اینترنت سیم‌کارت وصل وا؛ وای‌فای و VPN برای این تست بکار نرن.</string>
+    <string name="toast_best_server_scan_no_configs">تو گروه انتخاب وابیڌه کانفیگی نی.</string>
+    <string name="toast_best_server_scan_no_working_configs">هیچ کانفیگی جواب ندا؛ سروری وند نابی.</string>
 
     <string name="title_mux_settings">سامووا Mux</string>
     <string name="server_lab_mux_enabled">ره وندن Mux</string>

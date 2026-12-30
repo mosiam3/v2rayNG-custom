@@ -1,10 +1,19 @@
 package com.v2ray.ang.handler
 
+import android.net.Network
+import android.os.SystemClock
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
@@ -21,10 +30,15 @@ object PingReportManager {
     const val OPERATOR_IRANCELL = "irancell"
     const val OPERATOR_HAMRAH_AVAL = "hamrah-aval"
 
-    const val MAX_ROWS = 300
+    const val MAX_ROWS = 180
     private const val MAX_LATENCY_MS = 60_000L
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 20_000
+    private const val MIN_UPLOAD_INTERVAL_MS = 61_000L
+    private const val MAX_REQUEST_DURATION_MS = 35_000L
+
+    private val uploadMutex = Mutex()
+    private var lastSuccessfulUploadElapsedMs = 0L
 
     /** One result row: the public config id and what the test showed. */
     data class Row(val linkId: String, val ok: Boolean, val latencyMs: Long?)
@@ -51,9 +65,6 @@ object PingReportManager {
         val rows = mutableListOf<Row>()
         val seen = HashSet<String>()
         for (server in servers) {
-            if (rows.size >= MAX_ROWS) {
-                break
-            }
             val delay = server.testDelayMillis
             if (delay == 0L) {
                 continue
@@ -72,6 +83,15 @@ object PingReportManager {
         }
         return rows
     }
+
+    fun chunkRows(rows: List<Row>): List<List<Row>> = rows.chunked(MAX_ROWS)
+
+    internal fun canStartBatch(
+        stopAtEpochMillis: Long?,
+        nowEpochMillis: Long,
+        waitMillis: Long
+    ): Boolean = stopAtEpochMillis == null ||
+            nowEpochMillis + waitMillis + MAX_REQUEST_DURATION_MS < stopAtEpochMillis
 
     fun buildBody(operatorKey: String, groupTitle: String, rows: List<Row>): String {
         val results = JSONArray()
@@ -94,15 +114,62 @@ object PingReportManager {
         return body.toString()
     }
 
-    /** Post the rows in the background. The caller does not wait for a user-visible result. */
-    fun send(operatorKey: String, groupTitle: String, rows: List<Row>): Boolean {
+    /** Post every result in rate-limited batches using the captured cellular network when supplied. */
+    suspend fun send(
+        operatorKey: String,
+        groupTitle: String,
+        rows: List<Row>,
+        network: Network? = null,
+        stopAtEpochMillis: Long? = null
+    ): Boolean = uploadMutex.withLock {
         if (rows.isEmpty()) {
-            return false
+            return@withLock false
         }
+
+        for (batch in chunkRows(rows)) {
+            val elapsed = SystemClock.elapsedRealtime() - lastSuccessfulUploadElapsedMs
+            val waitMillis = if (lastSuccessfulUploadElapsedMs != 0L && elapsed < MIN_UPLOAD_INTERVAL_MS) {
+                MIN_UPLOAD_INTERVAL_MS - elapsed
+            } else {
+                0L
+            }
+            if (!canStartBatch(stopAtEpochMillis, System.currentTimeMillis(), waitMillis)) {
+                LogUtil.w(AppConfig.TAG, "Stopped ping report uploads before the cellular test window ended")
+                return@withLock false
+            }
+            if (waitMillis > 0L) {
+                delay(waitMillis)
+            }
+            if (!canStartBatch(stopAtEpochMillis, System.currentTimeMillis(), 0L)) {
+                LogUtil.w(AppConfig.TAG, "Stopped ping report uploads before the cellular test window ended")
+                return@withLock false
+            }
+
+            val sent = withContext(Dispatchers.IO) {
+                postBatch(operatorKey, groupTitle, batch, network)
+            }
+            if (!sent) return@withLock false
+            lastSuccessfulUploadElapsedMs = SystemClock.elapsedRealtime()
+        }
+
+        true
+    }
+
+    private fun postBatch(
+        operatorKey: String,
+        groupTitle: String,
+        rows: List<Row>,
+        network: Network?
+    ): Boolean {
         var connection: HttpURLConnection? = null
         return try {
+            val url = URL(ENDPOINT)
+            val opened = network?.openConnection(url) ?: url.openConnection()
+            val httpConnection = opened as? HttpURLConnection
+                ?: throw IOException("Ping report endpoint did not use HTTP")
+            connection = httpConnection
             val payload = buildBody(operatorKey, groupTitle, rows).toByteArray(Charsets.UTF_8)
-            connection = (URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+            httpConnection.apply {
                 requestMethod = "POST"
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
@@ -110,14 +177,16 @@ object PingReportManager {
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 setRequestProperty("Accept", "application/json")
             }
-            connection.outputStream.use { it.write(payload) }
-            val code = connection.responseCode
+            httpConnection.outputStream.use { it.write(payload) }
+            val code = httpConnection.responseCode
             if (code !in 200..299) {
-                LogUtil.w(AppConfig.TAG, "Ping report was refused with code $code")
+                LogUtil.w(AppConfig.TAG, "Ping report batch was refused with code $code")
             }
             code in 200..299
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to send the ping report", e)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to send a ping report batch", error)
             false
         } finally {
             connection?.disconnect()

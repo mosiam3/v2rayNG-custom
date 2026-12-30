@@ -6,6 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -32,6 +35,8 @@ import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.PingReportManager
+import com.v2ray.ang.handler.RealPingSchedule
+import com.v2ray.ang.handler.RealPingWindow
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
 import com.v2ray.ang.helper.MessageHelper
@@ -213,6 +218,9 @@ class MainViewModel(
 
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
+    private var bestScanNetwork: Network? = null
+    private var isPreparingBestScan = false
+    private var initializationFinished = false
 
     private val initialPageReady = CompletableDeferred<Unit>()
 
@@ -389,6 +397,7 @@ class MainViewModel(
             MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)
             MainAction.TestAllServers -> testAllRealPing(true)
             MainAction.TestRealAllServers -> testAllRealPing()
+            MainAction.ConnectBestServer -> Unit
             MainAction.RemoveAllServers -> removeAllServerAsync()
             MainAction.RemoveDuplicateServers -> removeDuplicateServerAsync()
             MainAction.RemoveInvalidServers -> removeInvalidServerAsync()
@@ -450,6 +459,9 @@ class MainViewModel(
                 throw cancelled
             } catch (error: Exception) {
                 LogUtil.e(AppConfig.TAG, "Main background initialization failed", error)
+            } finally {
+                initializationFinished = true
+                maybeStartAutomaticBestServerScan()
             }
         }
     }
@@ -947,6 +959,7 @@ class MainViewModel(
         bulkTestJob = null
         testRequests.cancelBulk()
         testRequests.invalidateCurrent()
+        bestScanNetwork = null
         cancelPendingTestResults()
         resetTestStatus()
         cancelAllPingService()
@@ -962,14 +975,117 @@ class MainViewModel(
         }
     }
 
-    fun testAllRealPing(onlyTcp: Boolean = false) {
-        cancelAllPing()
-        sawPositiveTestResult = false
-        val groupId = uiState.value.selectedGroupId
-        val servers = currentServers()
-        if (servers.isEmpty()) {
+    fun maybeStartAutomaticBestServerScan() {
+        if (!initializationFinished ||
+            !MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_BEST_SERVER_SCAN, false)
+        ) return
+
+        val now = System.currentTimeMillis()
+        val window = RealPingSchedule.windowFor(now) ?: return
+        val network = getCellularNetwork() ?: return
+        val alreadyRanToday =
+            MmkvManager.decodeSettingsString(AppConfig.PREF_AUTO_BEST_SERVER_SCAN_DATE) == window.dateKey
+        if (!RealPingSchedule.shouldRunAutomatically(true, true, alreadyRanToday, window)) return
+        prepareBestServerScan(network, window, automatic = true)
+    }
+
+    fun startBestServerScanNow() {
+        val window = RealPingSchedule.windowFor(System.currentTimeMillis())
+        if (window == null) {
+            toast(R.string.toast_best_server_scan_outside_window)
             return
         }
+        val network = getCellularNetwork()
+        if (network == null) {
+            toast(R.string.toast_best_server_scan_cellular_required)
+            return
+        }
+        prepareBestServerScan(network, window, automatic = false)
+    }
+
+    private fun prepareBestServerScan(
+        network: Network,
+        window: RealPingWindow,
+        automatic: Boolean
+    ) {
+        synchronized(bestScanLock) {
+            if (isPreparingBestScan || testRequests.isTesting || uiState.value.isTesting) {
+                if (!automatic) toast(R.string.toast_action_not_allowed)
+                return
+            }
+            isPreparingBestScan = true
+        }
+        val groupId = uiState.value.selectedGroupId
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                val servers = loadGroup(groupId)
+                if (servers.isEmpty()) {
+                    if (!automatic) toast(R.string.toast_best_server_scan_no_configs)
+                    return@launch
+                }
+                if (!MmkvManager.encodeSettings(
+                        AppConfig.PREF_AUTO_BEST_SERVER_SCAN_DATE,
+                        window.dateKey
+                    )
+                ) {
+                    LogUtil.e(
+                        AppConfig.TAG,
+                        "Failed to persist best-server scan date ${window.dateKey}",
+                        IllegalStateException("MMKV refused the setting")
+                    )
+                    toastError(R.string.toast_failure)
+                    return@launch
+                }
+                startRealPingBatch(
+                    groupId = groupId,
+                    servers = servers,
+                    onlyTcp = false,
+                    connectBestServer = true,
+                    network = network,
+                    stopAtEpochMillis = window.stopAtEpochMillis
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to prepare best-server scan for group $groupId", error)
+                if (!automatic) toastError(R.string.toast_failure)
+            } finally {
+                synchronized(bestScanLock) { isPreparingBestScan = false }
+            }
+        }
+    }
+
+    private fun getCellularNetwork(): Network? {
+        val connectivity = app.getSystemService(ConnectivityManager::class.java) ?: return null
+        val network = connectivity.activeNetwork ?: return null
+        val capabilities = connectivity.getNetworkCapabilities(network) ?: return null
+        return network.takeIf {
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) &&
+                    !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        }
+    }
+
+    private val bestScanLock = Any()
+
+    fun testAllRealPing(onlyTcp: Boolean = false) {
+        val groupId = uiState.value.selectedGroupId
+        startRealPingBatch(groupId, currentServers(), onlyTcp)
+    }
+
+    private fun startRealPingBatch(
+        groupId: String,
+        servers: List<ServersCache>,
+        onlyTcp: Boolean,
+        connectBestServer: Boolean = false,
+        network: Network? = null,
+        stopAtEpochMillis: Long? = null
+    ) {
+        cancelAllPing()
+        sawPositiveTestResult = false
+        if (connectBestServer) bestScanNetwork = network
+        if (servers.isEmpty()) return
+
         val serverGuids = servers.map { it.guid }
         mutableServerGroupState(groupId).update { current ->
             current.copy(
@@ -983,12 +1099,22 @@ class MainViewModel(
                 }
             )
         }
-        val request = testRequests.beginBulk(groupId)
+        val request = testRequests.beginBulk(
+            groupId,
+            connectBestServer,
+            stopAtEpochMillis
+        )
         val message = TestServiceMessage(
             key = AppConfig.MSG_MEASURE_CONFIG_START,
             subscriptionId = groupId,
-            serverGuids = if (uiState.value.searchQuery.isNotEmpty()) serverGuids else emptyList(),
-            onlyTcp = onlyTcp
+            serverGuids = if (connectBestServer || uiState.value.searchQuery.isNotEmpty()) {
+                serverGuids
+            } else {
+                emptyList()
+            },
+            onlyTcp = onlyTcp,
+            concurrencyOverride = if (connectBestServer) 1 else null,
+            stopAtEpochMillis = stopAtEpochMillis
         )
         _uiState.update {
             it.copy(
@@ -1036,6 +1162,8 @@ class MainViewModel(
                     return@launch
                 }
                 PingReportManager.send(operatorKey, groupTitle, rows)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to send the ping report", e)
             }
@@ -1043,10 +1171,17 @@ class MainViewModel(
     }
 
     private fun onTestsFinished(requestId: String, cancelled: Boolean = false) {
-        if (testRequests.completeBulk(requestId) == null) return
+        val request = testRequests.completeBulk(requestId) ?: return
         // The service may have saved results that the UI hasn't flushed yet.
         if (cancelled) cancelPendingTestResults()
         resetTestStatus()
+        if (request.connectBestServer) {
+            val network = bestScanNetwork
+            bestScanNetwork = null
+            sawPositiveTestResult = false
+            if (!cancelled) completeBestServerScan(request, network)
+            return
+        }
         if (sawPositiveTestResult) {
             sawPositiveTestResult = false
             _uiState.update { it.copy(sharePrompt = true) }
@@ -1054,6 +1189,67 @@ class MainViewModel(
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.clear() }
             reloadAllGroups(_uiState.value.groups.map { it.id })
+        }
+    }
+
+    private fun completeBestServerScan(request: MainTestRequests.Bulk, network: Network?) {
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                if (request.groupId.isEmpty()) {
+                    getSubsList().forEach(::sortByTestResultsForSub)
+                } else {
+                    sortByTestResultsForSub(request.groupId)
+                }
+                cacheMutex.withLock { groupDataCache.clear() }
+                val servers = loadGroup(request.groupId, forceRefresh = true)
+                updateGroupUi(request.groupId, servers)
+                val bestServer = servers
+                    .asSequence()
+                    .filter { it.testDelayMillis > 0L }
+                    .minByOrNull { it.testDelayMillis }
+                val groupTitle = uiState.value.groups
+                    .firstOrNull { it.id == request.groupId }
+                    ?.remarks.orEmpty()
+
+                val rows = PingReportManager.collectRows(servers)
+                if (rows.isNotEmpty()) {
+                    viewModelScope.launch(ioDispatcher) {
+                        if (!PingReportManager.send(
+                                PingReportManager.OPERATOR_IRANCELL,
+                                groupTitle,
+                                rows,
+                                network,
+                                request.stopAtEpochMillis
+                            )
+                        ) {
+                            LogUtil.w(
+                                AppConfig.TAG,
+                                "Best-server scan report upload did not complete for group ${request.groupId}"
+                            )
+                        }
+                    }
+                }
+
+                if (bestServer == null) {
+                    toast(R.string.toast_best_server_scan_no_working_configs)
+                    return@launch
+                }
+                withContext(Dispatchers.Main.immediate) {
+                    setSelectedSubscriptionId(request.groupId)
+                    updateSelectedGuid(bestServer.guid)
+                    _uiState.update {
+                        it.copy(
+                            selectedGroupId = request.groupId,
+                            autoConnectRequestToken = it.autoConnectRequestToken + 1
+                        )
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to select the best server for group ${request.groupId}", error)
+                toastError(R.string.toast_failure)
+            }
         }
     }
 

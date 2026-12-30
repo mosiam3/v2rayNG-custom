@@ -210,6 +210,14 @@
     <string name="summary_pref_auto_remove_invalid_after_test">মুছে ফেলা কনফিগ ফেরত আনা যাবে না।</string>
     <string name="title_pref_auto_sort_after_test">পরীক্ষার পর স্বয়ংক্রিয়ভাবে সাজান</string>
     <string name="summary_pref_auto_sort_after_test">পরীক্ষার ফল সঠিক নাও হতে পারে;</string>
+    <string name="title_pref_auto_best_server_scan">স্বয়ংক্রিয়ভাবে সেরা সার্ভার খুঁজে সংযোগ করুন</string>
+    <string name="summary_pref_auto_best_server_scan">তেহরান সময় ২টা থেকে ৭টার মধ্যে মোবাইল ডেটায় অ্যাপ খুললে কনফিগগুলো একে একে পরীক্ষা হবে, ফল Irancell নামে পাঠানো হবে, বিলম্ব অনুযায়ী সাজানো হবে এবং দ্রুততম সার্ভারে সংযোগ হবে। অপারেটর যাচাই করা হয় না।</string>
+    <string name="title_run_best_server_scan">সব কনফিগ পরীক্ষা করে এখনই সংযোগ করুন</string>
+    <string name="summary_run_best_server_scan">শুধু তেহরান সময় ২টা থেকে ৭টার মধ্যে মোবাইল ডেটায় চলে। Irancell SIM সক্রিয় রাখুন।</string>
+    <string name="toast_best_server_scan_outside_window">সেরা সার্ভার পরীক্ষা শুধু তেহরান সময় ২টা থেকে ৭টার মধ্যে চালানো যায়।</string>
+    <string name="toast_best_server_scan_cellular_required">সরাসরি মোবাইল ডেটায় সংযোগ করুন। এই পরীক্ষায় Wi-Fi বা VPN ব্যবহার হবে না।</string>
+    <string name="toast_best_server_scan_no_configs">নির্বাচিত গ্রুপে কোনো কনফিগ নেই।</string>
+    <string name="toast_best_server_scan_no_working_configs">কোনো কনফিগ সাড়া দেয়নি; সার্ভারে সংযোগ করা হয়নি।</string>
 
     <string name="title_mux_settings">Mux সেটিংস</string>
     <string name="server_lab_mux_enabled">Mux সক্রিয় করুন</string>

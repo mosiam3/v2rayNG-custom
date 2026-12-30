@@ -210,6 +210,14 @@
     <string name="summary_pref_auto_remove_invalid_after_test">Восстановление удалённых профилей невозможно</string>
     <string name="title_pref_auto_sort_after_test">Автосортировка профилей</string>
     <string name="summary_pref_auto_sort_after_test">Автоматическая сортировка профилей после проверки (результаты проверки могут быть неточными)</string>
+    <string name="title_pref_auto_best_server_scan">Автоматически найти лучший сервер и подключиться</string>
+    <string name="summary_pref_auto_best_server_scan">При открытии приложения с мобильным интернетом с 02:00 до 07:00 по Тегерану проверяет конфигурации по очереди, отправляет результаты как Irancell, сортирует по задержке и подключается к самой быстрой. Оператор не проверяется.</string>
+    <string name="title_run_best_server_scan">Проверить все конфигурации и подключиться</string>
+    <string name="summary_run_best_server_scan">Работает только с мобильным интернетом с 02:00 до 07:00 по Тегерану. Убедитесь, что активна SIM Irancell.</string>
+    <string name="toast_best_server_scan_outside_window">Проверка лучшего сервера доступна только с 02:00 до 07:00 по Тегерану.</string>
+    <string name="toast_best_server_scan_cellular_required">Подключитесь напрямую через мобильную сеть. Wi-Fi и VPN для проверки не используются.</string>
+    <string name="toast_best_server_scan_no_configs">В выбранной группе нет конфигураций.</string>
+    <string name="toast_best_server_scan_no_working_configs">Рабочих конфигураций не найдено; подключение не выполнено.</string>
 
     <string name="title_mux_settings">Настройки мультиплексирования</string>
     <string name="server_lab_mux_enabled">Использовать мультиплексирование</string>

@@ -210,6 +210,14 @@
     <string name="summary_pref_auto_remove_invalid_after_test">کانفیگ‌های حذف‌شده قابل بازیابی نیستند.</string>
     <string name="title_pref_auto_sort_after_test">مرتب‌سازی خودکار بعد از پینگ گرفتن</string>
     <string name="summary_pref_auto_sort_after_test">نتایج آزمایش ممکن است کاملاً دقیق نباشند.</string>
+    <string name="title_pref_auto_best_server_scan">پیدا کردن و اتصال خودکار به بهترین سرور</string>
+    <string name="summary_pref_auto_best_server_scan">با باز کردن برنامه بین ساعت ۲ تا ۷ تهران و با اینترنت سیم‌کارت، کانفیگ‌ها را یکی‌یکی آزمایش، نتیجه را با برچسب ایرانسل گزارش و به کمترین تأخیر وصل می‌کند. اپراتور خودکار تأیید نمی‌شود.</string>
+    <string name="title_run_best_server_scan">آزمایش همه کانفیگ‌ها و اتصال به بهترین</string>
+    <string name="summary_run_best_server_scan">فقط بین ساعت ۲ تا ۷ تهران با اینترنت سیم‌کارت اجرا می‌شود؛ سیم‌کارت ایرانسل را فعال کنید.</string>
+    <string name="toast_best_server_scan_outside_window">آزمایش بهترین سرور فقط از ساعت ۲ تا ۷ به وقت تهران در دسترس است.</string>
+    <string name="toast_best_server_scan_cellular_required">مستقیماً به اینترنت سیم‌کارت وصل شوید؛ وای‌فای و VPN برای این آزمایش استفاده نمی‌شوند.</string>
+    <string name="toast_best_server_scan_no_configs">در گروه انتخاب‌شده کانفیگی وجود ندارد.</string>
+    <string name="toast_best_server_scan_no_working_configs">هیچ کانفیگی پاسخ نداد؛ سروری وصل نشد.</string>
 
     <string name="title_mux_settings">تنظیمات Mux</string>
     <string name="server_lab_mux_enabled">فعال کردن Mux</string>

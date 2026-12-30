@@ -210,6 +210,14 @@
     <string name="summary_pref_auto_remove_invalid_after_test">Cấu hình đã xóa không thể khôi phục.</string>
     <string name="title_pref_auto_sort_after_test">Tự động sắp xếp sau khi kiểm tra</string>
     <string name="summary_pref_auto_sort_after_test">Kết quả kiểm tra có thể không chính xác;</string>
+    <string name="title_pref_auto_best_server_scan">Tự tìm và kết nối máy chủ tốt nhất</string>
+    <string name="summary_pref_auto_best_server_scan">Khi mở ứng dụng từ 2:00 đến 7:00 giờ Tehran bằng mạng di động, ứng dụng kiểm tra từng cấu hình, gửi kết quả với nhãn Irancell, sắp xếp theo độ trễ và kết nối máy chủ nhanh nhất. Nhà mạng không được xác minh.</string>
+    <string name="title_run_best_server_scan">Kiểm tra mọi cấu hình và kết nối ngay</string>
+    <string name="summary_run_best_server_scan">Chỉ chạy bằng mạng di động từ 2:00 đến 7:00 giờ Tehran. Hãy dùng SIM Irancell.</string>
+    <string name="toast_best_server_scan_outside_window">Chỉ có thể kiểm tra máy chủ tốt nhất từ 2:00 đến 7:00 giờ Tehran.</string>
+    <string name="toast_best_server_scan_cellular_required">Hãy kết nối trực tiếp bằng mạng di động. Wi-Fi và VPN không được dùng cho lần kiểm tra này.</string>
+    <string name="toast_best_server_scan_no_configs">Nhóm đã chọn không có cấu hình.</string>
+    <string name="toast_best_server_scan_no_working_configs">Không có cấu hình nào phản hồi; chưa kết nối máy chủ.</string>
 
     <string name="title_mux_settings">Cài đặt Mux</string>
     <string name="server_lab_mux_enabled">Bật Mux</string>

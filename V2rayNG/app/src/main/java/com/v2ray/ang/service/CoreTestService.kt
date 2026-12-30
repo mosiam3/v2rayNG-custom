@@ -124,6 +124,8 @@ class CoreTestService : Service() {
                 context = this,
                 guids = guidsList,
                 onlyTcp = message.onlyTcp,
+                concurrencyOverride = message.concurrencyOverride,
+                stopAtEpochMillis = message.stopAtEpochMillis,
                 onEvent = { event ->
                     if (activeWorkers.containsKey(worker)) {
                         handleWorkerEvent(event, message, requestId) { activeWorkers.remove(worker) }

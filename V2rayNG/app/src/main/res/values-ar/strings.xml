@@ -210,6 +210,14 @@
     <string name="summary_pref_auto_remove_invalid_after_test">لا يمكن استعادة الإعدادات المحذوفة.</string>
     <string name="title_pref_auto_sort_after_test">الفرز تلقائياً بعد الاختبار</string>
     <string name="summary_pref_auto_sort_after_test">قد لا تكون نتائج الاختبار دقيقة؛</string>
+    <string name="title_pref_auto_best_server_scan">العثور تلقائياً على أفضل خادم والاتصال به</string>
+    <string name="summary_pref_auto_best_server_scan">عند فتح التطبيق بين 02:00 و07:00 بتوقيت طهران عبر بيانات الهاتف، يختبر الإعدادات واحداً تلو الآخر، ويرسل النتائج باسم Irancell، ويرتبها حسب التأخير، ثم يتصل بالأسرع. لا يتم التحقق من شركة الاتصالات.</string>
+    <string name="title_run_best_server_scan">اختبار كل الإعدادات والاتصال الآن</string>
+    <string name="summary_run_best_server_scan">يعمل فقط عبر بيانات الهاتف بين 02:00 و07:00 بتوقيت طهران. تأكد من تفعيل شريحة Irancell.</string>
+    <string name="toast_best_server_scan_outside_window">يتوفر اختبار أفضل خادم فقط بين 02:00 و07:00 بتوقيت طهران.</string>
+    <string name="toast_best_server_scan_cellular_required">اتصل مباشرة ببيانات الهاتف. لن تُستخدم Wi-Fi أو VPN لهذا الاختبار.</string>
+    <string name="toast_best_server_scan_no_configs">لا توجد إعدادات في المجموعة المحددة.</string>
+    <string name="toast_best_server_scan_no_working_configs">لم تستجب أي إعدادات؛ لم يتم الاتصال بخادم.</string>
 
     <string name="title_mux_settings">إعدادات Mux</string>
     <string name="server_lab_mux_enabled">تمكين Mux</string>

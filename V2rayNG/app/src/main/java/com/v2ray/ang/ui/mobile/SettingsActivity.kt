@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.mobile
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.viewModels
@@ -70,7 +71,14 @@ class SettingsActivity : BaseComponentActivity() {
             viewModel = viewModel,
             onBackClick = { finish() },
             onModeHelpClicked = { viewModel.openModeHelp(this) },
-            onSystemVpnSettingsClicked = { viewModel.openSystemVpnSettings(this) }
+            onSystemVpnSettingsClicked = { viewModel.openSystemVpnSettings(this) },
+            onRunBestServerScan = {
+                setResult(
+                    RESULT_OK,
+                    Intent().putExtra(AppConfig.EXTRA_RUN_BEST_SERVER_SCAN, true)
+                )
+                finish()
+            }
         )
     }
 }
@@ -81,7 +89,8 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBackClick: () -> Unit,
     onModeHelpClicked: () -> Unit,
-    onSystemVpnSettingsClicked: () -> Unit
+    onSystemVpnSettingsClicked: () -> Unit,
+    onRunBestServerScan: () -> Unit
 ) {
     val scrollState = rememberScrollState()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
@@ -161,6 +170,7 @@ fun SettingsScreen(
     var ipApiUrl by rememberMmkvString(AppConfig.PREF_IP_API_URL, "")
     var autoRemoveInvalidAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)
     var autoSortAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)
+    var autoBestServerScan by rememberMmkvBool(AppConfig.PREF_AUTO_BEST_SERVER_SCAN, false)
 
     val isVpn = mode == VPN
     val hevTunEnabled = isVpn && useHevTun
@@ -643,6 +653,17 @@ fun SettingsScreen(
                     summary = stringResource(R.string.summary_pref_auto_sort_after_test),
                     checked = autoSortAfterTest,
                     onCheckedChange = { autoSortAfterTest = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_auto_best_server_scan),
+                    summary = stringResource(R.string.summary_pref_auto_best_server_scan),
+                    checked = autoBestServerScan,
+                    onCheckedChange = { autoBestServerScan = it }
+                )
+                SettingsMenuItem(
+                    title = stringResource(R.string.title_run_best_server_scan),
+                    subtitle = stringResource(R.string.summary_run_best_server_scan),
+                    onClick = onRunBestServerScan
                 )
             }
 

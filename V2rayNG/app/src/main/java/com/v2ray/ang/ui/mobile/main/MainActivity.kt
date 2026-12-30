@@ -83,12 +83,17 @@ open class MainActivity : HelperBaseComponentActivity() {
         }
 
     protected val settingsActivityLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val restartService = SettingsChangeManager.consumeRestartService()
             val refreshGroups = SettingsChangeManager.consumeSetupGroupTab()
             mainViewModel.refreshUiSettings()
             if (refreshGroups) mainViewModel.onAction(MainAction.RefreshGroups)
             if (restartService) LauncherManager.restartService(this)
+            if (result.data?.getBooleanExtra(AppConfig.EXTRA_RUN_BEST_SERVER_SCAN, false) == true) {
+                mainViewModel.startBestServerScanNow()
+            } else {
+                mainViewModel.maybeStartAutomaticBestServerScan()
+            }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -130,6 +135,8 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun handleMainAction(action: MainAction) {
         when (action) {
             MainAction.ToggleService -> handleFabAction()
+            MainAction.ConnectBestServer ->
+                LauncherManager.restartServiceOrStart(this, ::requestServiceStart)
             MainAction.TestCurrentServer -> handleLayoutTestClick()
             MainAction.ImportQRcode -> qrScanner.launch(Unit)
             MainAction.ImportConfigLocal -> importConfigLocal()

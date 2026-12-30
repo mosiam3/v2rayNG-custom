@@ -210,6 +210,14 @@
     <string name="summary_pref_auto_remove_invalid_after_test">刪除的設定無法復原</string>
     <string name="title_pref_auto_sort_after_test">測試後自動排序</string>
     <string name="summary_pref_auto_sort_after_test">測試結果可能不準確</string>
+    <string name="title_pref_auto_best_server_scan">自動尋找並連線至最佳伺服器</string>
+    <string name="summary_pref_auto_best_server_scan">於德黑蘭時間 2:00 至 7:00 使用行動網路開啟應用程式時，逐一測試設定、以 Irancell 標記回報結果、依延遲排序並連線至最快伺服器。電信業者不會自動驗證。</string>
+    <string name="title_run_best_server_scan">測試所有設定並立即連線</string>
+    <string name="summary_run_best_server_scan">僅在德黑蘭時間 2:00 至 7:00 使用行動網路執行。請確認已啟用 Irancell SIM 卡。</string>
+    <string name="toast_best_server_scan_outside_window">最佳伺服器測試僅於德黑蘭時間 2:00 至 7:00 開放。</string>
+    <string name="toast_best_server_scan_cellular_required">請直接連線至行動網路。此測試不會使用 Wi-Fi 或 VPN。</string>
+    <string name="toast_best_server_scan_no_configs">所選群組中沒有設定。</string>
+    <string name="toast_best_server_scan_no_working_configs">沒有可用設定回應；未連線伺服器。</string>
 
     <string name="title_mux_settings">Mux 設定</string>
     <string name="server_lab_mux_enabled">啟用 Mux 多路復用</string>

@@ -32,7 +32,8 @@ data class MainUiState(
     val confirmRemove: Boolean = false,
     val doubleColumnDisplay: Boolean = false,
     val shareQRCodeBitmap: Bitmap? = null,
-    val sharePrompt: Boolean = false
+    val sharePrompt: Boolean = false,
+    val autoConnectRequestToken: Int = 0
 )
 
 /**
@@ -42,6 +43,7 @@ sealed interface MainAction {
     data object Initialize : MainAction
     data object RefreshGroups : MainAction
     data object ToggleService : MainAction
+    data object ConnectBestServer : MainAction
     data object TestCurrentServer : MainAction
     data object TestAllServers : MainAction
     data object TestRealAllServers : MainAction
@@ -98,7 +100,12 @@ sealed class MainServiceEvent {
 
 /** Main-thread request ownership; a late reply must not complete a newer test. */
 internal class MainTestRequests {
-    data class Bulk(val id: String, val groupId: String)
+    data class Bulk(
+        val id: String,
+        val groupId: String,
+        val connectBestServer: Boolean = false,
+        val stopAtEpochMillis: Long? = null
+    )
 
     private var current: String? = null
     var bulk: Bulk? = null
@@ -117,7 +124,16 @@ internal class MainTestRequests {
         current = null
     }
 
-    fun beginBulk(groupId: String): Bulk = Bulk(UUID.randomUUID().toString(), groupId).also { bulk = it }
+    fun beginBulk(
+        groupId: String,
+        connectBestServer: Boolean = false,
+        stopAtEpochMillis: Long? = null
+    ): Bulk = Bulk(
+        UUID.randomUUID().toString(),
+        groupId,
+        connectBestServer,
+        stopAtEpochMillis
+    ).also { bulk = it }
 
     fun completeBulk(id: String): Bulk? {
         val request = bulk?.takeIf { it.id == id } ?: return null

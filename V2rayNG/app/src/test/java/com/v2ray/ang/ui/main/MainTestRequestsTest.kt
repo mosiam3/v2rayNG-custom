@@ -60,4 +60,18 @@ class MainTestRequestsTest {
         assertEquals(bulk, requests.completeBulk(bulk.id))
         assertFalse(requests.isTesting)
     }
+
+    @Test
+    fun bestServerScanRequestRetainsItsConnectIntentUntilCompletion() {
+        val requests = MainTestRequests()
+        val scan = requests.beginBulk(
+            "group",
+            connectBestServer = true,
+            stopAtEpochMillis = 1_000L
+        )
+
+        assertTrue(scan.connectBestServer)
+        assertEquals(1_000L, scan.stopAtEpochMillis)
+        assertEquals(scan, requests.completeBulk(scan.id))
+    }
 }

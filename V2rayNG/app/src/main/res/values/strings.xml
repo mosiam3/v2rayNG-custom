@@ -210,6 +210,14 @@
     <string name="summary_pref_auto_remove_invalid_after_test">Deleted config cannot be recovered.</string>
     <string name="title_pref_auto_sort_after_test">Auto sort after testing</string>
     <string name="summary_pref_auto_sort_after_test">Test results may not be accurate;</string>
+    <string name="title_pref_auto_best_server_scan">Automatically find and connect to the best server</string>
+    <string name="summary_pref_auto_best_server_scan">When opened from 2:00 to 7:00 Tehran time on cellular data, test configs one at a time, report as Irancell, sort by delay, and connect to the fastest. Carrier is not verified.</string>
+    <string name="title_run_best_server_scan">Test all configs and connect now</string>
+    <string name="summary_run_best_server_scan">Available only on cellular from 2:00 to 7:00 Tehran time. Ensure the Irancell SIM is active.</string>
+    <string name="toast_best_server_scan_outside_window">Best-server scan is available only from 2:00 to 7:00 Tehran time.</string>
+    <string name="toast_best_server_scan_cellular_required">Connect directly to cellular data. Wi-Fi and VPN connections are not used for this scan.</string>
+    <string name="toast_best_server_scan_no_configs">No configs are available in the selected group.</string>
+    <string name="toast_best_server_scan_no_working_configs">No tested config responded; no server was connected.</string>
 
     <string name="title_mux_settings">Mux Settings</string>
     <string name="server_lab_mux_enabled">Enable Mux</string>

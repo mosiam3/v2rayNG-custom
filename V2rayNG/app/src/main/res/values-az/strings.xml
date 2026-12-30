@@ -210,6 +210,14 @@
     <string name="summary_pref_auto_remove_invalid_after_test">Silinmiş konfiqurasiyanı bərpa etmək mümkün deyil.</string>
     <string name="title_pref_auto_sort_after_test">Sınaqdan sonra avtomatik çeşidlə</string>
     <string name="summary_pref_auto_sort_after_test">Sınaq nəticələri dəqiq olmaya bilər;</string>
+    <string name="title_pref_auto_best_server_scan">Ən yaxşı serveri avtomatik tap və qoşul</string>
+    <string name="summary_pref_auto_best_server_scan">Tətbiq Tehran vaxtı 02:00-07:00 arası mobil internetlə açıldıqda konfiqləri bir-bir sınayır, nəticələri Irancell kimi bildirir, gecikməyə görə sıralayır və ən sürətliyə qoşulur. Operator yoxlanmır.</string>
+    <string name="title_run_best_server_scan">Bütün konfiqləri sınayıb indi qoşul</string>
+    <string name="summary_run_best_server_scan">Yalnız Tehran vaxtı 02:00-07:00 arası mobil internetdə işləyir. Irancell SIM-in aktiv olduğuna əmin olun.</string>
+    <string name="toast_best_server_scan_outside_window">Ən yaxşı server sınağı yalnız Tehran vaxtı 02:00-07:00 arası mümkündür.</string>
+    <string name="toast_best_server_scan_cellular_required">Birbaşa mobil internetə qoşulun. Wi-Fi və VPN bu sınaqda istifadə edilmir.</string>
+    <string name="toast_best_server_scan_no_configs">Seçilmiş qrupda konfiq yoxdur.</string>
+    <string name="toast_best_server_scan_no_working_configs">Heç bir konfiq cavab vermədi; serverə qoşulmadı.</string>
 
     <string name="title_mux_settings">Mux Tənzimləmələri</string>
     <string name="server_lab_mux_enabled">Mux-ı aktivləşdir</string>

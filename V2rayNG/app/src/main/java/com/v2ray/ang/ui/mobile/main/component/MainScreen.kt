@@ -94,6 +94,12 @@ fun MainScreen(
         }
     }
 
+    LaunchedEffect(uiState.autoConnectRequestToken) {
+        if (uiState.autoConnectRequestToken > 0) {
+            onAction(MainAction.ConnectBestServer)
+        }
+    }
+
     val latestGroups by rememberUpdatedState(groups)
     // Height of the floating connection bar, so the server lists can scroll clear of it.
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
